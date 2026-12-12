@@ -1,12 +1,18 @@
 import { defaultDbFile } from '../lib/const.js';
 // 记忆体检（只读，不调模型）：规则层 + 向量层，圈出该处理的条目。
 // 用法：node scripts/curate-report.mjs [--json]
+import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { getLoadablePath } from 'sqlite-vec';
+import { distanceToCosine } from '../lib/vec.js';
 
 const OWNER_ID = process.env.CM_OWNER ?? 'AAAA0000BBBB1111CCCC2222DDDD3333';
 const dbFile = process.env.MEMORY_DB ?? defaultDbFile();
-const db = new DatabaseSync(dbFile, { allowExtension: true });
+if (!existsSync(dbFile)) {
+  console.error('数据库不存在:', dbFile);
+  process.exit(1);
+}
+const db = new DatabaseSync(dbFile, { readOnly: true, allowExtension: true });
 let vecReady = false;
 try {
   db.loadExtension(getLoadablePath());
@@ -192,7 +198,7 @@ if (vecReady) {
       if (Number(n.rid) === Number(r.rid)) continue;
       const other = vecRows.find((x) => Number(x.rid) === Number(n.rid));
       if (!other) continue;
-      const cos = 1 - n.distance;
+      const cos = distanceToCosine(n.distance);
       if (cos < 0.9) continue;
       // 短值向量不可靠：要求值本身也有明显重叠
       const norm = (x) => String(x ?? '').replace(/[\s，。；、！？]/g, '');

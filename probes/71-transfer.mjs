@@ -108,7 +108,7 @@ if (backup.path) {
   const rule = copy.prepare("SELECT count(*) c FROM fact WHERE status='active' AND subtype='rule'").get();
   ok(rule.c >= 1, '备份里能查到规矩', String(rule.c));
   copy.close();
-  rmSync(backup.path, { force: true });
+  rmSync(backup.dir ?? backup.path, { recursive: true, force: true });
 }
 
 db.close();

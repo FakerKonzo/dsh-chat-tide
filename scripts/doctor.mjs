@@ -1,13 +1,20 @@
 import { defaultDbFile } from '../lib/const.js';
 // 运维体检（只读）：对一个现有库跑完整性、一致性与健康度检查
 // 用法：node scripts/doctor.mjs [--json]
+import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { getLoadablePath } from 'sqlite-vec';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 
 const dbFile = process.env.MEMORY_DB ?? defaultDbFile();
-const db = new DatabaseSync(dbFile, { allowExtension: true });
+if (!existsSync(dbFile)) {
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ dbFile, schema: null, checks: [{ name: '数据库文件', status: 'fail', detail: 'not-found' }], totals: null }, null, 2));
+  } else {
+    console.error('数据库不存在:', dbFile);
+  }
+  process.exit(1);
+}
+const db = new DatabaseSync(dbFile, { readOnly: true, allowExtension: true });
 let vecReady = false;
 try {
   db.loadExtension(getLoadablePath());
@@ -16,11 +23,13 @@ try {
   vecReady = false;
 }
 
+const queryErrors = [];
 const all = (sql, ...a) => {
   try {
     return db.prepare(sql).all(...a);
   } catch (e) {
-    return [{ error: e.message }];
+    queryErrors.push(e.message);
+    return [];
   }
 };
 const one = (sql, ...a) => all(sql, ...a)[0] ?? {};
@@ -65,7 +74,7 @@ if (vecReady) {
   const orphanFactVec = one(
     `SELECT count(*) c FROM vec_fact v WHERE NOT EXISTS (
        SELECT 1 FROM fact_version fv JOIN fact f ON f.fact_id=fv.fact_id AND f.current_version=fv.version
-        WHERE fv.rowid=v.rowid AND f.status='active')`,
+        WHERE fv.rowid=v.rowid AND f.status='active' AND f.subtype <> 'rule')`,
   ).c;
   check('孤儿事实向量', orphanFactVec === 0 ? 'ok' : 'warn', orphanFactVec);
   const orphanEventVec = one(
@@ -97,6 +106,7 @@ const deletedNoAudit = one(
   "SELECT count(*) c FROM fact f LEFT JOIN tombstone t ON t.target_id=f.fact_id AND t.target_type='fact' WHERE f.status='deleted' AND t.target_id IS NULL",
 ).c;
 check('删除缺审计', deletedNoAudit === 0 ? 'ok' : 'info', deletedNoAudit);
+if (queryErrors.length > 0) check('SQL 查询异常', 'fail', queryErrors.slice(0, 5));
 
 report.totals = {
   facts,

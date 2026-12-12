@@ -37,7 +37,7 @@ ok(idx.includes('buildInjection'), '有统一的注入组装');
 ok(/ruleMaxChars/.test(cfgSrc) && /maxChars/.test(cfgSrc), '规则与事实各有字符预算');
 ok(read('../lib/prompt.js').includes('renderRuleSection'), '规则走系统提示段');
 ok(idx.includes("ctx.on('system-prompt/assemble'"), '系统提示装配已挂钩');
-ok(idx.includes('ruleScopeOf') || idx.includes('selectRuleFacts'), '规则按会话类型取');
+ok(read('../lib/prompt.js').includes('ruleScopeOf') && read('../lib/prompt.js').includes('selectRuleFacts'), '规则按会话类型取');
 ok(read('../lib/inject.js').includes('withSpeaker: true'), '事实注入带归属人');
 
 console.log(fail === 0 ? '\n四件核心能力都在' : `\n${fail} 项缺失`);

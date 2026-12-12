@@ -19,7 +19,7 @@ const ids = win.plugins.map((p) => p.id);
 ok(new Set(ids).size === ids.length, 'id 不重复');
 
 // 2) 该有的能力
-for (const want of ['persona', 'agent-instructions', 'tool-fs', 'compaction', 'persistent-shell', 'tool-schedule', 'skill-filesystem', 'tool-skill', 'time-context', 'tool-fs-search']) {
+for (const want of ['persona', 'agent-instructions', 'tool-fs', 'compaction', 'tool-bash', 'tool-pwsh', 'tool-schedule', 'skill-filesystem', 'tool-skill', 'time-context', 'tool-fs-search']) {
   ok(ids.includes(want), `带上了 ${want}`);
 }
 // 3) 该砍的编排工具
@@ -36,13 +36,11 @@ ok(persona?.config?.includeRuntimeContext === false, 'persona 关掉运行时上
 const fsRow = win.plugins.find((p) => p.id === 'tool-fs');
 ok(fsRow?.config?.read === true && fsRow?.config?.write === true && fsRow?.config?.edit === true, '文件读写编辑都开');
 
-// 6) 平台差异：Windows 只启 pwsh 两条
-const shellWin = win.plugins.find((p) => p.id === 'persistent-shell').config;
-const shellLinux = linux.plugins.find((p) => p.id === 'persistent-shell').config;
+// 6) 平台差异：Windows 启用原生 tool-pwsh，Linux 启用原生 tool-bash
 const dis = (list, id) => list.find((p) => p.id === id)?.disabled === true;
-ok(dis(shellWin, 'terminal-bash') && dis(shellWin, 'persistent-bash'), 'Windows 不挂宿主 bash（走 dsh-ops 的 ops_bash）');
-ok(!shellWin.some((p) => /pwsh/.test(p.id)), 'Windows 不挂宿主 pwsh（Store 别名在 ConPTY 下起不来）');
-ok(!dis(shellLinux, 'terminal-bash') && !dis(shellLinux, 'persistent-bash'), 'Linux 用宿主 bash');
+ok(dis(win.plugins, 'tool-bash') && !dis(win.plugins, 'tool-pwsh'), 'Windows 启用原生 tool-pwsh，禁用 tool-bash');
+ok(!win.plugins.some((p) => p.id === 'persistent-shell'), '不再依赖 persistent-shell / dsh-ops');
+ok(!dis(linux.plugins, 'tool-bash') && dis(linux.plugins, 'tool-pwsh'), 'Linux 启用原生 tool-bash，禁用 tool-pwsh');
 
 // 7) 注册：服务缺失或抛错都要安静失败，不能把插件带崩
 let called = 0;
