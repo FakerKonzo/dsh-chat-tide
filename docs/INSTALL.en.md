@@ -62,9 +62,12 @@ Memories live in one SQLite file. Deleting a fact or an event leaves an audit ro
 
 Internal details are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-### PowerShell for chat sessions
+### Chat preset and Windows PowerShell
 
-On Windows the chat preset's terminal looks for a **real** PowerShell 7 install: `C:\Program Files\PowerShell\7` (MSI/winget) first, then `~/.dsh/tide/pwsh7/pwsh.exe` (zip copy, extract the official zip there). The Microsoft Store build works on the command line, but its 0-byte execution alias fails under the host terminal with `PTY shell exited during startup` — install one of the two layouts above when you see that.
+When the `tide-chat` preset is enabled, Windows uses the host's native one-shot `dsh-tool-pwsh` (POSIX uses `dsh-tool-bash`). Keep three one-shot `pwsh` caveats in mind:
+1. Each invocation runs in a fresh process, so `cd` and shell variables do not persist across calls.
+2. It launches with `-NoProfile`, so proxy settings or `PATH` changes in your PowerShell profile do not apply.
+3. Under a read-only sandbox it runs in `ConstrainedLanguage`, where `.NET` static calls like `[System.IO.*]::` and `Add-Type` fail.
 
 ### Silent replies and session repair
 

@@ -62,9 +62,12 @@ Tide 是 DSH 的聊天记忆插件。这份文档讲怎么装、怎么配、怎�
 
 开发和排查的内部细节见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
-### 聊天会话的 PowerShell
+### 聊天预设与 Windows PowerShell
 
-Windows 上聊天预设里的终端默认找 PowerShell 7 的**真实安装**：先看 `C:\Program Files\PowerShell\7`（MSI/winget 版），再看 `~/.dsh/tide/pwsh7/pwsh.exe`（zip 版，把官方 zip 解压到这里即可）。Microsoft Store 版命令行能用，但它的 0 字节启动别名在宿主终端里会报 `PTY shell exited during startup`——遇到这个报错就装上面两种之一。
+启用 `tide-chat` 预设时，Windows 默认使用宿主原生的一次性 `dsh-tool-pwsh`（POSIX 为 `dsh-tool-bash`）。一次性 `pwsh` 有三条使用边界：
+1. 每次调用独立进程，不会持久化 `cd` 目录或 shell 变量；
+2. 以 `-NoProfile` 启动，用户 PowerShell profile 里的代理或 `PATH` 不会自动生效；
+3. 只读沙箱下会进入 `ConstrainedLanguage`，`[System.IO.*]::` 和 `Add-Type` 等 .NET 静态调用会失败。
 
 ### 拒答和会话修复
 
