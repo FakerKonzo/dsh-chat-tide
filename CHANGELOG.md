@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+_Work in progress. Published as part of the next release; see RELEASE.md for what triggers one._
+
+### Fixed
+
+- Fact edits supersede the old version (status and `valid_to`), drop its FTS row and vector, and
+  skip rule facts when flagging `embedding_pending`; confirming a fact cleans the fact it replaces.
+  Changing a fact's subtype rejects a duplicate active key. Deleting a fact or an event is a
+  transaction and reports `already-deleted` instead of writing twice.
+- Rule facts stay out of the vector index: backfill, backlog reporting and orphan cleanup all skip
+  them, and a retirement now also removes the attention vector.
+- Inbound parsing handles the media lines and quoted block the QQ adapter prepends, keeps the
+  sender and @-mention across them, and no longer treats a bare `<` as metadata. Host markers and
+  non-`user` sources are not ingested as chat.
+- Setting a `num` field keeps the typed text for the server to validate, the settings page reloads
+  its state after save and import, and the browser list debounces and drops stale responses.
+
+### Changed
+
+- Routing no longer uses the gap between the two nearest memories as a relevance test; both are
+  positive matches, so two well-remembered memories used to cancel each other out. `routing.high`
+  default moves from 0.55 to 0.6 and the now-meaningless `routing.margin` setting is removed.
+  Attention hits now obey the minimum wake interval like every other wake.
+- A short active-conversation window (3 minutes, at most 4 follow-ups) lets the bot answer a
+  running group chat without re-clearing the cold-start gate. These follow-ups are not counted
+  against the daily attempt cap.
+- `stripReasoning` is gone: reasoning blocks were never safely rewritable in place, so the switch
+  and the runtime stripping both leave.
+
+### Added
+
+- Settings page can add a topic manually (`/attention/add`); manual topics skip the automatic
+  block list.
+
 ## 0.6.8 — 2026-11-28
 
 ### Fixed
