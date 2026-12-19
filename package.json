@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-tide",
-  "version": "0.6.9",
+  "version": "0.7.0",
   "description": "Tide — chat memory and selective waking for DSH",
   "type": "module",
   "main": "lib/index.js",
@@ -28,15 +28,11 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
-    "engines": {
-      "dsh": ">=0.2.2-rc.1 <0.3.0-0"
-    },
     "client": {
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-primitives"
       ]
@@ -52,10 +48,10 @@
     "@deepseek-ai/schemastery": "3.19.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=0.1.0",
-    "@deepseek-ai/dsh-tools": ">=0.1.0",
-    "@deepseek-ai/dsh-llm": ">=0.1.0",
-    "@deepseek-ai/schemastery": ">=0.1.0"
+    "@deepseek-ai/cordis": ">=4.0.0",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/schemastery": ">=3.18.0"
   },
   "scripts": {
     "test": "node scripts/run-checks.mjs --skip-model",
@@ -81,7 +77,8 @@
   ],
   "icon": "assets/icon.png",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.5.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {

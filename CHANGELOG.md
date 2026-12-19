@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0 — 2026-12-19
+
+### Fixed
+
+- Scoped tool visibility now uses DSH 0.3.0's `ctx.tools.include` source instead of the removed
+  `when` callback, stopping Tide's tools from leaking into unrelated sessions or anonymous preset
+  scopes while preserving object-reference identity for `ToolStep.declares`. Every tool declares
+  `host: 'independent'`, normalizes outputs to lossless JSON, and aligns `memory_get`, `fact_get`,
+  and `memory_resolve` output schemas with DSH 0.3.0 strict schema validation.
+- Step-1 group routing drops now return `{ kind: 'enter', messages: [] }` instead of
+  `{ kind: 'reject' }` (with `context-inject` passing empty dropped turns straight through), so
+  ignored ambient messages finish cleanly with zero model calls and no longer trigger
+  `TURN_BLOCKED` error notices in `dsh-qqbot` 0.5.6.
+- Mid-turn steering (`step > 1`, `dsh-qqbot` 0.5.6 `messageHandlingMode: 'interrupt'`) no longer
+  aborts an in-progress turn on unrelated group chatter: only the rejected human message is
+  stripped while tool contexts stay intact, and a waking `@`/attention steer clears any prior
+  `stay_silent` latch for that turn.
+- `/tide` and `/tide/api/*` now register with `auth: 'anonymous'` for DSH 0.3.0's default-required
+  web server auth, keeping the local status page and API reachable alongside existing Host/Origin
+  checks.
+- Moved DSH version compatibility to top-level `engines.dsh` (`>=0.3.0-rc.1 <0.4.0-0`) where DSH
+  actually evaluates it, and removed the unused `dsh.engines` field and dead `resolveFollowCwd`
+  helper.
+
+### Changed
+
+- `tide-chat` preset now includes `@deepseek-ai/dsh-compaction-tool-result-pruner` in its isolated
+  compaction group and drops the removed `sampleOverCapGlobPaths` option from `dsh-tool-fs-search`.
+
 ## 0.6.9 — 2026-12-12
 
 ### Fixed
