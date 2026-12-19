@@ -15,7 +15,7 @@ const cfgSrc = read('../lib/config.js');
 
 // 一、群聊按需接茬：路由闸门存在，且能零模型成本地丢弃
 ok(/agent\/pre-step/.test(idx) && idx.includes('features.routing'), '有群聊初筛闸门');
-ok(idx.includes("kind: 'reject'"), '能拒绝进入模型调用');
+ok(idx.includes("messages: []") && idx.includes('dropAmbient'), '能零模型调用静默拦截（不触发 blocked 报错）');
 ok(/attentionThreshold|decideRoute/.test(idx), '判定依据是关注点/概率，不是无脑接');
 
 // 二、主动拒答：模型有工具可调，且调用后正文必被丢弃

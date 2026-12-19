@@ -145,13 +145,13 @@ writeFileSync(prefsFile, JSON.stringify({ sessionIds: { 'qqbot:100:group:PEER_G1
 process.env.CM_QQ_PREFS = prefsFile;
 const { apply } = await import('../lib/index.js');
 const hooks = new Map();
-const tools = new Map();
+const toolSources = [];
 const cleanups = [];
 const fakeCtx = {
   on(name, fn) { hooks.set(name, [...(hooks.get(name) ?? []), fn]); },
   effect(setup) { cleanups.push(setup()); },
   inject() {},
-  tools: { register(def) { tools.set(def.name, def); } },
+  tools: { include(src) { toolSources.push(src); return () => {}; } },
   get() { return null; },
 };
 let dbE2E;
@@ -167,25 +167,29 @@ try {
   const preStep = hooks.get('agent/pre-step')[0];
   const sessionEvents = hooks.get('session/event');
   const emitEvent = (ev) => sessionEvents.forEach((fn) => fn({ id: 'group-s1' }, ev));
-  const runPre = (txt) => preStep({ agent: { id: 'group-s1' }, turn: 1, messages: [{ role: 'user', content: [{ type: 'text', text: txt }] }] }, async () => ({ kind: 'enter' }));
+  const runPre = (txt) => {
+    const msgs = [{ role: 'user', content: [{ type: 'text', text: txt }] }];
+    return preStep({ agent: { id: 'group-s1' }, turn: 1, step: 1, messages: msgs }, async () => ({ kind: 'enter', messages: msgs }));
+  };
 
   const dBefore = await runPre('[小明 (OPENID_A)] 随便聊两句');
-  ok(dBefore.kind === 'reject', '端到端：未开口前普通消息不进入模型');
+  ok(dBefore.kind === 'enter' && Array.isArray(dBefore.messages) && dBefore.messages.length === 0, '端到端：未开口前普通消息空 enter 静默退出（不进模型）');
 
   const dDirect = await runPre('[小明 (OPENID_A)] 你在吗 (@you)');
-  ok(dDirect.kind === 'enter', '端到端：被 @ 唤醒');
+  ok(dDirect.kind === 'enter' && dDirect.messages.length === 1, '端到端：被 @ 唤醒');
   emitEvent({ type: 'turn/start', data: { turn: 1 } });
   emitEvent({ type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '在的，怎么了？' }] } } });
   emitEvent({ type: 'turn/end', data: { turn: 1 } });
 
   const dFollowup = await runPre('[小明 (OPENID_A)] 真的假的？');
-  ok(dFollowup.kind === 'enter', '端到端：回复后热聊窗口开启，追问免 @ 进入模型');
+  ok(dFollowup.kind === 'enter' && dFollowup.messages.length === 1, '端到端：回复后热聊窗口开启，追问免 @ 进入模型');
 
   // 调用 stay_silent 后立即退回潜水态
-  await tools.get('stay_silent').execute({ reason: 'not-talking-to-me' }, { agent: { id: 'group-s1' } });
+  const staySilent = toolSources[0].get('stay_silent', { id: 'group-s1' });
+  await staySilent.execute({ reason: 'not-talking-to-me' }, { agent: { id: 'group-s1' } });
   emitEvent({ type: 'turn/end', data: { turn: 2 } });
   const dAfterSilence = await runPre('[小明 (OPENID_A)] 你们继续');
-  ok(dAfterSilence.kind === 'reject', '端到端：stay_silent 立即关闭热聊窗口，退回潜水态');
+  ok(dAfterSilence.kind === 'enter' && Array.isArray(dAfterSilence.messages) && dAfterSilence.messages.length === 0, '端到端：stay_silent 立即关闭热聊窗口，退回潜水态');
 } finally {
   dbE2E?.close?.();
   for (const fn of cleanups.reverse()) fn?.();

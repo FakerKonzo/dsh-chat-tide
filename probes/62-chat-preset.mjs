@@ -35,6 +35,15 @@ ok(persona?.config?.includeRuntimeContext === false, 'persona 关掉运行时上
 // 5) 文件读写要有（它得能改自己的预设和记忆）
 const fsRow = win.plugins.find((p) => p.id === 'tool-fs');
 ok(fsRow?.config?.read === true && fsRow?.config?.write === true && fsRow?.config?.edit === true, '文件读写编辑都开');
+// 5.5) 0.3.0 预设对齐：compaction 带 tool-result-pruner，tool-fs-search 不带已废弃字段
+const compaction = win.plugins.find((p) => p.id === 'compaction');
+ok(compaction?.isolate?.toolResultPruner === true, 'compaction 隔离组含 toolResultPruner');
+ok(
+  Array.isArray(compaction?.config) && compaction.config.some((c) => c.name === '@deepseek-ai/dsh-compaction-tool-result-pruner'),
+  'compaction 组带上了 dsh-compaction-tool-result-pruner',
+);
+const fsSearch = win.plugins.find((p) => p.id === 'tool-fs-search');
+ok(fsSearch?.config?.sampleOverCapGlobResults === false && !('sampleOverCapGlobPaths' in (fsSearch?.config ?? {})), 'tool-fs-search 去掉已废弃的 sampleOverCapGlobPaths');
 
 // 6) 平台差异：Windows 启用原生 tool-pwsh，Linux 启用原生 tool-bash
 const dis = (list, id) => list.find((p) => p.id === id)?.disabled === true;

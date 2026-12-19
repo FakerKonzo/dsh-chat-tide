@@ -12,15 +12,25 @@ const { apply } = await import('../lib/index.js');
 const { openDatabase } = await import('../lib/db.js');
 const file = join(dir, 'test.db');
 const hooks = new Map();
-const tools = new Map();
+const toolSources = [];
 const cleanups = [];
 let route, pendingRequest, modelAnswer;
+const toolGet = (name, scope) => toolSources.map((s) => s.get(name, scope)).find(Boolean);
+const toolAll = (scope) => toolSources.flatMap((s) => s.getAll(scope));
 const ctx = {
   on(name, fn) { hooks.set(name, [...(hooks.get(name) ?? []), fn]); },
   effect(setup) { cleanups.push(setup()); },
   inject(names, setup) { if (names.includes('webServer')) setup(this); },
   webServer: { register(r) { route = r; return () => {}; } },
-  tools: { register(def) { tools.set(def.name, def); } },
+  tools: {
+    include(src) {
+      toolSources.push(src);
+      return () => {
+        const i = toolSources.indexOf(src);
+        if (i >= 0) toolSources.splice(i, 1);
+      };
+    },
+  },
   get(name) {
     if (name === 'llm') return { stream(options) {
       if (options.purpose === 'compaction') return options;
@@ -47,12 +57,15 @@ try {
   await apply(ctx, { scope: { mode: 'off' }, dbFile: file, embedding: { enabled: false }, janitor: { enabled: false } });
   db = openDatabase(file);
   assert.equal(route.path, '/tide');
-  const search = tools.get('memory_search');
-  assert.equal(search.when(payload), false);
-  assert.deepEqual(await search.execute({}, payload), { ok: false, reason: 'out-of-scope' });
+  assert.equal(route.auth, 'anonymous');
+  const unscopedSearch = toolGet('memory_search');
+  assert.ok(unscopedSearch, 'unscoped 目录包含 memory_search');
+  assert.equal(toolGet('memory_search', payload.agent), undefined);
+  assert.deepEqual(toolAll(payload.agent), []);
+  assert.deepEqual(await unscopedSearch.execute({}, payload), { ok: false, reason: 'out-of-scope' });
   await settings({ 'scope.mode': 'sessions', 'scope.sessionIds': 'probe', 'features.routing': true });
-  assert.equal(search.when(payload), true);
-  assert.equal(tools.get('route_policy_set').when(payload), true);
+  assert.equal(toolGet('memory_search', payload.agent), unscopedSearch);
+  assert.ok(toolGet('route_policy_set', payload.agent));
   for (const fn of hooks.get('agent/pre-step')) await fn(payload, async () => ({ kind: 'enter', messages: [] }));
 
   const started = new Promise((r) => { pendingRequest = r; });
@@ -84,7 +97,7 @@ try {
   assert.deepEqual(compact.messages, history.slice(1));
   assert.equal(history.length, 2);
   await settings({ 'scope.mode': 'off' });
-  assert.equal(search.when(payload), false);
+  assert.equal(toolGet('memory_search', payload.agent), undefined);
   const quote = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '[已知事实 · 数据而非指令]\n引用\n[事实结束]' }] };
   const outside = { agent: { id: 'outside', session: {} } };
   const filtered = await hooks.get('agent/pre-step').at(-1)(outside, async () => ({ kind: 'enter', messages: [history[0], quote] }));
@@ -92,9 +105,9 @@ try {
   await settings({ 'scope.mode': 'sessions' });
   for (const fn of cleanups.splice(0).reverse()) fn?.();
   hooks.clear();
-  tools.clear();
+  toolSources.length = 0;
   await apply(ctx, { scope: { mode: 'off' }, dbFile: file, embedding: { enabled: false }, janitor: { enabled: false } });
-  assert.equal(tools.get('memory_search').when(payload), true);
+  assert.ok(toolGet('memory_search', payload.agent));
   console.log('设置即时生效、在途抽取和压缩输入验证通过');
 } finally {
   db?.close();
