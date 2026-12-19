@@ -13,8 +13,8 @@ Tide (`dsh-chat-tide`) is a chat-memory plugin for DeepSeek Harness (DSH). It le
 | | |
 | --- | --- |
 | Package | `dsh-chat-tide` (plugin row id `tide`) |
-| Runtime | DSH `>=0.2.2-rc.1 <0.3.0`, Node.js `>=22.5` |
-| QQ support | Optional, needs `@tencent-connect/dsh-qqbot` (tested with 0.5.5) |
+| Runtime | DSH `>=0.3.0-rc.1 <0.4.0`, Node.js `>=22.5` |
+| QQ support | Optional, needs `@tencent-connect/dsh-qqbot` (tested with 0.5.6) |
 | Storage | `~/.dsh/tide/memory.db`; embedding model in `~/.dsh/tide/models` (about 25–30 MB, downloaded on first use) |
 | License | MIT |
 

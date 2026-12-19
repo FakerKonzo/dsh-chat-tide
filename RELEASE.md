@@ -50,7 +50,7 @@ releases: users pay for every update with a re-download and an upgrade risk.
 - [ ] `name` is `dsh-chat-tide`, `version` follows semver (bump when behaviour changes)
 - [ ] `license` is MIT and `LICENSE` is present
 - [ ] `icon` points to an existing file; `files` lists `lib`, `assets`, `presets`, docs
-- [ ] `dsh.engines.dsh` matches the Harness versions actually tested
+- [ ] `engines.dsh` matches the Harness versions actually tested
 
 ## 4. Documentation claims
 

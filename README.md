@@ -13,8 +13,8 @@ Tide（`dsh-chat-tide`）是 DeepSeek Harness（DSH）的聊天记忆插件。�
 | | |
 | --- | --- |
 | 包名 | `dsh-chat-tide`（插件行 id `tide`） |
-| 运行环境 | DSH `>=0.2.2-rc.1 <0.3.0`，Node.js `>=22.5` |
-| QQ 支持 | 可选，需要 `@tencent-connect/dsh-qqbot`（实测 0.5.5） |
+| 运行环境 | DSH `>=0.3.0-rc.1 <0.4.0`，Node.js `>=22.5` |
+| QQ 支持 | 可选，需要 `@tencent-connect/dsh-qqbot`（实测 0.5.6） |
 | 数据位置 | `~/.dsh/tide/memory.db`；向量模型在 `~/.dsh/tide/models`（约 25–30 MB，首次下载） |
 | 许可 | MIT |
 
