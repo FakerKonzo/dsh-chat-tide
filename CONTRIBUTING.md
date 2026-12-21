@@ -66,6 +66,7 @@ Rolling the DLL out from under the host is also the reason the embedder lives in
 |---|---|
 | `npm test` | every probe plus the three consistency checks |
 | `node scripts/doctor.mjs` | read-only health check of an existing database |
+| `node scripts/migrate-071.mjs` | one-off idempotent 0.7.1 data migration (`--dry-run` default, `--apply` with auto-backup) |
 | `node scripts/metrics.mjs` | data, routing, injection and recent episodes snapshot |
 | `node scripts/curate-report.mjs` | memory quality: duplicates, fragments, expiry, scope violations |
 | `node scripts/check-naming.mjs` | route, directory, log and style consistency |

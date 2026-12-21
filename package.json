@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-tide",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Tide — chat memory and selective waking for DSH",
   "type": "module",
   "main": "lib/index.js",
@@ -55,7 +55,8 @@
   },
   "scripts": {
     "test": "node scripts/run-checks.mjs --skip-model",
-    "repair-sessions": "node scripts/repair-session-log.mjs --scan"
+    "repair-sessions": "node scripts/repair-session-log.mjs --scan",
+    "migrate-071": "node scripts/migrate-071.mjs"
   },
   "license": "MIT",
   "author": "FakerKonzo",

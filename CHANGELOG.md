@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.7.1 — 2026-12-21
+
+### Fixed
+
+- Added shared `clampOccurredAt` timestamp normalization across `lib/extract.js`, `lib/events.js`,
+  `lib/facts.js`, and `lib/repair.js`: converts Unix seconds to milliseconds, clamps timestamps
+  beyond `observedAt + 10 min` back to `observedAt` (preventing hallucinated future dates from
+  permanently pinning top recall slots), enforces a 366-day lower bound on events and a year-2000
+  lower bound on facts, and logs `occurred-at-clamped` warnings when clamping occurs.
+- Anchored non-`self` fact `entityId` strictly to `userId` in `lib/extract.js` and `lib/facts.js`
+  (keeping `self` facts anchored to `'assistant'`), preventing model-supplied strings such as
+  `'owner'` or nicknames from bypassing `(user_id, entity_id, canonical_key, subtype)` uniqueness
+  or mis-downgrading `provenanceTier`. `getCandidates` (`fact_get` / `fact_exists` /
+  `memory_resolve`) normalizes non-`'assistant'` lookups to `userId` with an exact fallback for
+  unmigrated rows.
+- Local (`scope='local'`) sessions now attribute messages, extractions, repair runs, and first-turn
+  fact recall to the owner ID when a single unique owner is resolved (preserving `scope='local'`
+  and `conversationKey='local:<sessionId>'`, and falling back to session-ID isolation when zero or
+  multiple owners are configured).
+- Preserved static `owner`, `preset`, and `persona` config blocks in `lib/index.js` so values
+  supplied via plugin config are honored alongside runtime database overrides.
+
+### Added
+
+- Controlled local backup endpoint `POST /tide/api/backup/save` (`lib/transfer.js`, `lib/api.js`):
+  writes a `VACUUM INTO` snapshot into `<dataDir>/backups/` (`~/.dsh/tide/backups/`), runs
+  `PRAGMA integrity_check`, computes `sha256` and active counts, atomically renames into place, and
+  rotates `tide-backup-*.db` files (default `maxKeep=20`) without accepting custom paths or
+  touching manual backup files — allowing scheduled tidy tasks to back up cleanly under DSH's
+  `workspace-write` sandbox without elevation.
+- Rule-budget and runtime-warning observability: `measureRuleBudgets` (`lib/prompt.js`) reports per-
+  scope (`private`/`group`/`local`) usage, ratios, dropped counts, and `ok`/`warn`/`critical`/
+  `truncated` status in `GET /tide/api/overview`, `/tide` status page, plugin summary, and
+  `scripts/doctor.mjs`; `lib/index.js` keeps an in-process ring buffer of recent warnings/errors
+  (`warnCount` and `recentWarns` in overview and status page) plus throttled `rule-budget-high`
+  warnings.
+- Idempotent one-off migration script `scripts/migrate-071.mjs` (`--dry-run` default, automatic
+  pre-apply backup, collision detection, tombstone auditing) to fix future-dated active events,
+  normalize legacy `entity_id` values, and migrate `session-*` local facts to a unique owner.
+
 ## 0.7.0 — 2026-12-19
 
 ### Fixed
