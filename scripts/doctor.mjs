@@ -1,4 +1,7 @@
 import { defaultDbFile } from '../lib/const.js';
+import { MAX_FUTURE_SKEW_MS } from '../lib/time.js';
+import { measureRuleBudgets } from '../lib/prompt.js';
+import { getOverrides } from '../lib/settings.js';
 // 运维体检（只读）：对一个现有库跑完整性、一致性与健康度检查
 // 用法：node scripts/doctor.mjs [--json]
 import { existsSync } from 'node:fs';
@@ -106,6 +109,35 @@ const deletedNoAudit = one(
   "SELECT count(*) c FROM fact f LEFT JOIN tombstone t ON t.target_id=f.fact_id AND t.target_type='fact' WHERE f.status='deleted' AND t.target_id IS NULL",
 ).c;
 check('删除缺审计', deletedNoAudit === 0 ? 'ok' : 'info', deletedNoAudit);
+
+const futureEvents = one(
+  "SELECT count(*) c FROM event WHERE status='active' AND event_type IN ('observation','conversation') AND occurred_at > ?",
+  Date.now() + MAX_FUTURE_SKEW_MS,
+).c;
+check('未来日期事件', futureEvents === 0 ? 'ok' : 'warn', futureEvents);
+
+const unnormEntities = one(
+  "SELECT count(*) c FROM fact WHERE status='active' AND ((subtype <> 'self' AND entity_id <> user_id AND entity_id <> 'assistant') OR (subtype = 'self' AND entity_id <> 'assistant'))",
+).c;
+check('未归一实体归属', unnormEntities === 0 ? 'ok' : 'warn', unnormEntities);
+
+const localSessionFacts = one(
+  "SELECT count(*) c FROM fact WHERE status='active' AND user_id LIKE 'session-%'",
+).c;
+check('本地会话孤立归属', localSessionFacts === 0 ? 'ok' : 'info', localSessionFacts);
+
+try {
+  const overrides = getOverrides(db);
+  const ruleMaxChars = Number(overrides['context.ruleMaxChars'] ?? 5000);
+  const budget = measureRuleBudgets(db, { maxChars: ruleMaxChars });
+  const summary = Object.fromEntries(
+    Object.entries(budget.scopes).map(([k, v]) => [k, `${v.usedChars}/${v.limit}(${Math.round(v.ratio * 100)}%,drop=${v.dropped})`]),
+  );
+  check('规矩预算', budget.worstStatus === 'ok' ? 'ok' : 'warn', summary);
+} catch (e) {
+  queryErrors.push(e.message);
+}
+
 if (queryErrors.length > 0) check('SQL 查询异常', 'fail', queryErrors.slice(0, 5));
 
 report.totals = {
