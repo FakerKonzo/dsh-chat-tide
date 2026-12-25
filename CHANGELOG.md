@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 — 2026-12-25
+
+### Fixed
+
+- Tide's `system-prompt/assemble` sections (`tide:rules`, `tide:persona`) now carry the numeric
+  `order` DSH 0.3.0's `PromptSection` requires. Without it the assembled section record held
+  `order: undefined`, DSH's JSON snapshot rejected the `system/message`, and every turn failed
+  with `session event "system/message" carries non-JSON-serializable data`.
+
 ## 0.7.1 — 2026-12-21
 
 ### Fixed
