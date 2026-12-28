@@ -4,7 +4,7 @@ Tide is a chat-memory plugin for DSH. This guide covers installing it, configuri
 
 - Package `dsh-chat-tide`, plugin row id `tide`
 - Data in `~/.dsh/tide/memory.db`; embedding model in `~/.dsh/tide/models`
-- Settings are on the plugin page under “Tide” and take effect within five seconds
+- Settings appear directly at the top of the plugin's “Settings” tab and take effect within five seconds
 
 ## Install
 

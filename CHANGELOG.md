@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.4 — 2026-12-28
+
+### Changed
+
+- Moved the Tide settings UI from the row-level `plugins.row.config` slot (`dsh-chat-tide#tide`) to
+  the bundle-level `plugins.bundle.config` slot (`dsh-chat-tide`). In DSH 0.4.x's unified plugin
+  detail workspace, Tide's settings, memory browser, and export/backup now appear directly in the
+  default **Settings** tab without drilling into the **Components** row (also compatible with DSH
+  0.3.x).
+- Surfaced the live runtime `Summary` strip (fact/event/attention counts, last ingest/inject time,
+  rule budget status, and warning count, with bilingual English/Chinese formatting) in the settings
+  header, and refined the form layout for the 636px main column beside the version rail (stacking
+  labels/hints cleanly, giving `sessions` full width, and widening text/select controls).
+- Added localized plugin metadata (`locale/en.json`, `locale/zh.json`, exported via
+  `./locale/*.json`) with `meta.title`, `meta.description`, and `meta.detail` (`README.en.md` /
+  `README.md`) so the sidebar, hero header, and **Overview** tab localize automatically.
+
 ## 0.7.3 — 2026-12-28
 
 ### Fixed
