@@ -4,7 +4,7 @@
 // 3) system-prompt/assemble 在关闭人设/清空规矩/离开作用域时用 text:'' 显式撤回已接纳 section，未接纳过则不打扰无关会话
 // 4) 记忆节点追踪迁移到 session.readEvents + session/event，热路径零调用已弃用的 session.eventAt
 // 5) 记忆注入消息带 ContextForm `form:'recall'`，工具与预设结构满足 DSH 0.4.0-rc.1 约束
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
@@ -395,6 +395,35 @@ try {
   const compGroup = preset.plugins.find((p) => p.id === 'compaction');
   ok(fsSearch?.config?.sampleOverCapGlobResults === false, 'preset tool-fs-search 保留必填项 sampleOverCapGlobResults:false');
   ok(compGroup?.isolate?.toolResultPruner === true, 'preset compaction 组保留 toolResultPruner 隔离');
+
+  // ── 7. 外置设置槽位与多语言插件元数据（DSH 0.4.0 package-meta + plugin-detail 契约） ──
+  ok(pkg.exports?.['./locale/*.json'] === './locale/*.json', 'package.json 导出 ./locale/*.json');
+  ok(Array.isArray(pkg.files) && pkg.files.includes('locale'), 'package.json files 包含 locale 目录');
+  const localeDir = new URL('../locale/', import.meta.url);
+  const localeFiles = readdirSync(localeDir).filter((f) => f.endsWith('.json')).sort();
+  ok(localeFiles.includes('en.json') && localeFiles.includes('zh.json'), 'locale 目录包含 en.json 与 zh.json', JSON.stringify(localeFiles));
+  const langRe = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/u;
+  for (const lf of localeFiles) {
+    const langId = lf.slice(0, -5);
+    const parsed = JSON.parse(readFileSync(new URL(lf, localeDir), 'utf8'));
+    const m = parsed?.meta;
+    const detailPath = typeof m?.detail === 'string' ? m.detail : '';
+    const detailValid =
+      /\.md$|\.markdown$/.test(detailPath) &&
+      !detailPath.includes('\\') &&
+      !detailPath.includes('..') &&
+      existsSync(new URL(`../${detailPath}`, import.meta.url));
+    ok(
+      langRe.test(langId) && typeof m?.title === 'string' && m.title.trim() !== '' && typeof m?.description === 'string' && m.description.trim() !== '' && detailValid,
+      `locale/${lf} 满足 DSH 0.4.0 package-meta 与 plugin-detail 契约`,
+      JSON.stringify({ title: m?.title, detail: detailPath }),
+    );
+  }
+  const clientSrc = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  ok(
+    clientSrc.includes("plugins.bundle.config") && !clientSrc.includes("plugins.row.config"),
+    'client.js 使用组合包级 plugins.bundle.config（外置到「设置」Tab）',
+  );
 
   db.close();
 } finally {

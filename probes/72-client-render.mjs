@@ -67,7 +67,9 @@ new Function('window', 'document', 'globalThis', 'fetch', 'navigator', src)(
 const entry = globalThis.__entry;
 const api = entry.factory((name) => modules[name] ?? React);
 
-// 用假 ctx 调 apply，截获注册进来的组件
+// 用假 ctx 调 apply，截获注册进来的 slot 与组件
+let injectedSlot = null;
+let registeredSpec = null;
 let registered = null;
 const disposers = [];
 const ctx = {
@@ -77,7 +79,8 @@ const ctx = {
     return d;
   },
   slots: {
-    inject(_key, cb) {
+    inject(slotName, cb) {
+      injectedSlot = slotName;
       // client 侧用生成器注入
       const gen = typeof cb === 'function' ? cb() : null;
       if (gen && typeof gen.next === 'function') {
@@ -86,7 +89,8 @@ const ctx = {
         void value;
       }
     },
-    register(_key, component) {
+    register(spec, component) {
+      registeredSpec = spec;
       registered = component;
       return () => {};
     },
@@ -96,19 +100,26 @@ const ctx = {
 await api.apply(ctx).catch((err) => {
   ok(false, 'apply 可执行', String(err?.message ?? err));
 });
+ok(injectedSlot === 'plugins.bundle.config', '注册到组合包级设置槽位 plugins.bundle.config', String(injectedSlot));
+ok(
+  registeredSpec?.name === 'plugins.bundle.config' && registeredSpec?.key === 'dsh-chat-tide',
+  '槽位元数据为 plugins.bundle.config + dsh-chat-tide',
+  JSON.stringify(registeredSpec),
+);
 ok(typeof registered === 'function', '设置页组件已注册');
 
 if (typeof registered === 'function') {
   // 让 settings 已经加载完成：模拟 useState 的初始值序列由组件内部决定，
   // 这里直接调用组件，Bool 值为初始值（loading=true → 只渲染 loading 文案）
   try {
-    const out = registered({ view: 'config' });
+    const out = registered({ view: 'page' });
     ok(Boolean(out), '组件首次渲染不抛错');
   } catch (err) {
     ok(false, '组件首次渲染不抛错', String(err?.stack ?? err).split('\n').slice(0, 3).join(' | '));
   }
 
   // 关键：把状态换成「已加载」，走真正的列表渲染路径
+  nodes.length = 0;
   stateQueue.length = 0;
   stateQueue.push({
     loading: false,
@@ -124,7 +135,7 @@ if (typeof registered === 'function') {
     ownerInfo: { ids: ['OPENID_X'], reason: 'qqbot-allowlist-single' },
   });
   try {
-    registered({ view: 'config' });
+    registered({ view: 'page' });
     ok(true, '已加载状态渲染不抛错');
   } catch (err) {
     ok(false, '已加载状态渲染不抛错', String(err?.stack ?? err).split('\n').slice(0, 3).join(' | '));
@@ -140,15 +151,41 @@ if (typeof registered === 'function') {
   const titles = nodes.filter((n) => n.type === 'section').map((n) => n.props?.key);
   ok(!titles.includes('高级参数'), '高级参数默认隐藏', JSON.stringify(titles));
 
-  // 再跑一次 summary 视图
+  // 外置设置页页头直接内置实时摘要条（Summary）
+  const hasSummarySlot = nodes.some((n) => n.type === 'p' && n.props?.className === 'tide-summary');
+  ok(hasSummarySlot, '设置页页头包含实时摘要栏 tide-summary');
+
+  // 指定会话模式下，会话选择器行使用整宽块级布局（适配 636px 主栏）
+  const savedTransfer = nodes.find((node) => node.type === 'Transfer')?.component;
+  nodes.length = 0;
+  stateQueue.length = 0;
+  stateQueue.push({
+    loading: false,
+    error: null,
+    groups: GROUPS,
+    values: { ...DEFAULTS, 'scope.mode': 'sessions' },
+    fieldMeta: {},
+    dirty: {},
+    saving: false,
+    saved: false,
+    showAdvanced: false,
+    open: {},
+    ownerInfo: { ids: ['OPENID_X'], reason: 'qqbot-allowlist-single' },
+  });
   try {
-    const out = registered({ view: 'summary' });
-    ok(Boolean(out), '摘要视图不抛错');
+    registered({ view: 'page' });
+    const sessionField = nodes.find((n) => n.type === 'Field' && n.props?.type === 'sessions');
+    const renderedSessionRow = sessionField ? sessionField.component(sessionField.props) : null;
+    ok(
+      String(renderedSessionRow?.props?.className ?? '').includes('tide-row-block'),
+      '会话选择器行使用 tide-row-block 整宽布局',
+      String(renderedSessionRow?.props?.className ?? ''),
+    );
   } catch (err) {
-    ok(false, '摘要视图不抛错', String(err?.message ?? err));
+    ok(false, 'sessions 模式渲染不抛错', String(err?.message ?? err));
   }
 
-  const transfer = nodes.find((node) => node.type === 'Transfer')?.component;
+  const transfer = savedTransfer;
   ok(typeof transfer === 'function', '设置页包含导入面板');
   if (transfer) {
     transferHooks = { slots: [], index: 0 };
