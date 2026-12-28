@@ -1,5 +1,5 @@
 # Tide bundle patch — 安装后 DSH 会把它合成到当前 profile。
-# 行 id 与包名必须对应：<包名>#<行 id> 就是插件配置页的键。
+# 设置页注册在组合包级 `plugins.bundle.config`（key 为包名 dsh-chat-tide），直接展示在插件详情的「设置」标签页。
 - insert:
     - id: tide
       name: 'dsh-chat-tide'
