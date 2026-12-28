@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.3 — 2026-12-28
+
+### Fixed
+
+- Broadened `engines.dsh` from `>=0.3.0-rc.1 <0.4.0-0` to `>=0.3.0-rc.1 <0.5.0-0` so DSH 0.4.x
+  (verified against `0.4.0-rc.1`) loads and installs `dsh-chat-tide` instead of skipping the bundle
+  with `incompatible-version`.
+- Retiring stale memory blocks (`retireMemoryNodes`) now writes empty `system/message` replacements
+  with `source: { kind: 'system-prompt', sections: [] }` via `createMessage` instead of
+  `createSystemMessage('')` (whose `source.sections` was `undefined`). Under DSH 0.3/0.4's
+  `dsh-system-prompt` projection, missing `sections` marked the session `needsRebuild: true` on
+  every memory update, forcing a full system-prompt head rebuild and busting the provider KV prefix
+  cache.
+- `system-prompt/assemble` now tracks Tide sections admitted per session (`tide:rules`,
+  `tide:persona`) — recovering previously committed sections from `session.surface.systemNodes` via
+  `session.readEvents` on the first assembly after a plugin reload or DSH restart — and explicitly
+  emits `text: ''` with numeric `order` to withdraw them when persona mode is switched off, rules
+  are cleared, or the session leaves Tide's scope (matching DSH 0.3/0.4's section admission
+  semantics, where omitting a previously admitted section leaves old instructions active).
+
+### Changed
+
+- Migrated memory-block surface tracking off deprecated `session.eventAt(seq)` to a per-session
+  tracker (`createMemoryNodeTracker`) driven by `session/event` and one-time delta hydration via
+  async `session.readEvents(fromSeq, toSeqExclusive)`, keeping an `eventAt` fallback only for legacy
+  mocks without `readEvents`.
+- Tagged injected memory messages with DSH 0.4.0 `ContextForm` `form: 'recall'`
+  (`source: { kind: 'tide-memory', form: 'recall' }`).
+
 ## 0.7.2 — 2026-12-25
 
 ### Fixed

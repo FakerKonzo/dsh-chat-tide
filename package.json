@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-tide",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Tide — chat memory and selective waking for DSH",
   "type": "module",
   "main": "lib/index.js",
@@ -43,9 +43,9 @@
     "@huggingface/transformers": "3.7.6"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-session-format-catalog": "0.2.2-rc.5",
-    "@deepseek-ai/schemastery": "3.19.0"
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-format-catalog": "0.4.0-rc.1",
+    "@deepseek-ai/schemastery": "3.21.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.0",
@@ -79,7 +79,7 @@
   "icon": "assets/icon.png",
   "engines": {
     "node": ">=22.5.0",
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.5.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
